@@ -1,0 +1,8 @@
+Có 4 version về giao diện, 2 version về Service AI.
+
+1. Với Version 1 Service AI ( điểm danh 1 khuôn mặt). sinh ra 2 version về giao diện là version điểm danh thủ công ( ổn định dễ kiểm soát hơn) và version điểm danh
+2. Với Version 2 Service AI ( điểm danh nhiều khuôn mặt ). cũng sinh ra 2 version về giao diện là version điểm danh thủ công ( ổn đinh và dễ kiểm soát) và version điểm danh tự động.
+Lưu ý: Đương nhiên là nhiều khuôn mặt thì hiện tại sẽ không có logic gửi cho Service Checkin bởi lúc đấy phải thay đổi kiến trúc dữ liệu ( quan hệ giữa employee và employee_checkin là nhiều nhiều) và quan trọng nhất là lúc một thằng không hợp lệ thì như thế nào.
+Hiên tại đang để trên 70% là oke, trên 60% là hỏi lại. còn lại là reject.
+
+

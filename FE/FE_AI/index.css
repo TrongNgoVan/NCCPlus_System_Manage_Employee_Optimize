@@ -1,0 +1,655 @@
+/* thêm background ảnh */
+
+:root {
+  --primary-color: #1a365d;
+  --secondary-color: #3182ce;
+  --accent-color: #38a169;
+  --warning-color: #d69e2e;
+  --danger-color: #e53e3e;
+  --light-bg: #f8fafc;
+  --white: #ffffff;
+  --text-dark: #2d3748;
+  --text-light: #718096;
+  --border-color: #e2e8f0;
+  --shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.15);
+
+  /* Background image settings */
+  --background-image: url("nen.jpg");
+  --background-size: cover;
+  --background-position: center;
+  --background-repeat: no-repeat;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+  /* Sử dụng background image từ biến */
+  background-image: var(--background-image);
+  background-size: var(--background-size);
+  background-position: var(--background-position);
+  background-repeat: var(--background-repeat);
+  min-height: 100vh;
+  color: var(--text-dark);
+  padding: 10px;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  height: calc(100vh - 20px);
+}
+
+/* Header gọn gàng */
+.header {
+  background: var(--white);
+  border-radius: 12px;
+  padding: 16px 24px;
+  box-shadow: var(--shadow);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: fit-content;
+  /* custom màu nền */
+  background: rgba(22, 3, 198, 0.9);
+}
+
+.company-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.company-logo {
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(
+    135deg,
+    var(--primary-color),
+    var(--secondary-color)
+  );
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: var(--white);
+  font-weight: bold;
+}
+
+.company-text h1 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--white);
+  line-height: 1.2;
+}
+
+.company-text .subtitle {
+  font-size: 14px;
+  color: var(--white );
+  font-weight: 500;
+
+}
+
+/* Thời gian và trạng thái */
+.status-info {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.datetime-display {
+  text-align: right;
+}
+
+.datetime {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--white);
+  font-family: "SF Mono", monospace;
+  line-height: 1;
+}
+
+.date {
+  font-size: 14px;
+  color: var(--white);
+  margin-top: 2px;
+}
+
+.attendance-badge {
+  background: linear-gradient(135deg, var(--accent-color), #48bb78);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  min-width: 140px;
+  text-align: center;
+}
+
+/* Main content area */
+.main-content {
+  background: var(--white);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Camera section - chiếm phần lớn không gian */
+.camera-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.camera-container {
+  position: relative;
+  flex: 1;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+}
+
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.camera-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.2) 0%,
+    transparent 20%,
+    transparent 80%,
+    rgba(0, 0, 0, 0.2) 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.face-guide {
+  width: 280px;
+  height: 280px;
+  border: 3px solid rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+  position: relative;
+}
+
+.face-guide::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  right: -6px;
+  bottom: -6px;
+  border: 2px dashed var(--accent-color);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+}
+
+/* Controls panel */
+.controls-panel {
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.instruction-card {
+  background: var(--light-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.instruction-card h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary-color);
+  margin-bottom: 8px;
+}
+
+.instruction-card p {
+  font-size: 14px;
+  color: var(--text-light);
+  line-height: 1.4;
+}
+
+.capture-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-color), #48bb78);
+  color: var(--white);
+  border: none;
+  padding: 16px 24px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: var(--shadow);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-primary:disabled {
+  background: #a0aec0;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.status-card {
+  background: var(--light-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  display: none;
+}
+
+.status-card.show {
+  display: block;
+}
+
+.status-success {
+  color: var(--accent-color);
+  font-weight: 600;
+}
+
+.status-warning {
+  color: var(--warning-color);
+  font-weight: 600;
+}
+
+.status-error {
+  color: var(--danger-color);
+  font-weight: 600;
+}
+
+.loading {
+  display: none;
+  text-align: center;
+  padding: 16px;
+}
+
+.loading.active {
+  display: block;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--border-color);
+  border-top: 3px solid var(--secondary-color);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 12px;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+canvas {
+  display: none;
+}
+
+/* Responsive cho tablet */
+@media (max-width: 1024px) {
+  .main-content {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .controls-panel {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .capture-section {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Responsive cho mobile */
+@media (max-width: 768px) {
+  .container {
+    gap: 12px;
+    height: calc(100vh - 20px);
+  }
+
+  .header {
+    flex-direction: column;
+    text-align: center;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .status-info {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .datetime-display {
+    text-align: center;
+  }
+
+  .main-content {
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .camera-container {
+    min-height: 300px;
+  }
+
+  .face-guide {
+    width: 200px;
+    height: 200px;
+  }
+
+  .controls-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .instruction-card {
+    padding: 12px;
+  }
+
+  .btn-primary {
+    padding: 14px 20px;
+    font-size: 15px;
+  }
+}
+
+/* Responsive cho mobile nhỏ */
+@media (max-width: 480px) {
+  body {
+    padding: 8px;
+  }
+
+  .container {
+    gap: 8px;
+    height: calc(100vh - 16px);
+  }
+
+  .header {
+    padding: 12px;
+  }
+
+  .company-logo {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .company-text h1 {
+    font-size: 16px;
+  }
+
+  .datetime {
+    font-size: 20px;
+  }
+
+  .main-content {
+    padding: 12px;
+  }
+
+  .camera-container {
+    min-height: 250px;
+  }
+
+  .face-guide {
+    width: 150px;
+    height: 150px;
+  }
+}
+
+/* Modal overlay luôn nổi trên cùng */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(0,0,0,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s;
+}
+.modal-content {
+  background: #fff;
+  border-radius: 16px;
+  padding: 32px 28px 24px 28px;
+  box-shadow: 0 8px 32px rgba(49,130,206,0.18);
+  min-width: 320px;
+  max-width: 90vw;
+  text-align: center;
+  font-size: 18px;
+  color: #2d3748;
+  animation: popIn 0.2s;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes popIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* --- Bổ sung layout từ index.html --- */
+.main-flex {
+  display: flex;
+  gap: 40px;
+  justify-content: center;
+  align-items: flex-start;
+  margin-top: 8px;
+}
+.left-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 600px;
+  max-width: 700px;
+  justify-content: center;
+}
+.camera-box {
+  background: #1976a5;
+  border-radius: 16px;
+  padding: 24px 24px 16px 24px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.video-container {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  max-width: 640px;
+  min-width: 480px;
+  min-height: 520px;
+}
+video {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  min-width: 480px;
+  min-height: 520px;
+  border: 4px solid #3182ce;
+  border-radius: 16px;
+  background: #222;
+  box-sizing: border-box;
+}
+canvas.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  border-radius: 16px;
+  box-sizing: border-box;
+}
+.progress-bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  height: 12px;
+  background-color: #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
+  display: none;
+  z-index: 10;
+}
+.progress {
+  height: 100%;
+  width: 0;
+  background-color: #48bb78;
+  transition: width 0.2s;
+}
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 400px;
+  max-width: 480px;
+  flex: 1 1 0;
+  height: 100%;
+  justify-content: center;
+}
+.guide-box {
+  background: #1976a5;
+  color: #fff;
+  border-radius: 16px;
+  padding: 32px 32px 24px 32px;
+  font-size: 20px;
+  min-height: 320px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.company-info-guide {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.company-logo-guide {
+  width: 56px;
+  height: 56px;
+  background: linear-gradient(135deg, #1a365d, #3182ce);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: #fff;
+  font-weight: bold;
+}
+.company-text-guide h1 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+}
+.company-text-guide .subtitle {
+  font-size: 16px;
+  color: #e2e8f0;
+  font-weight: 500;
+}
+.statusAI-box {
+  background: #3949ab;
+  color: #fff;
+  border-radius: 16px;
+  padding: 32px 32px 24px 32px;
+  font-size: 20px;
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  font-weight: bold;
+  transition: background-color 0.3s, color 0.3s;
+}
+.statusAI-box.warning { background: #fefcbf; color: #b7791f; }
+.statusAI-box.stable { background: #c6f6d5; color: #2f855a; }
+.statusAI-box.success { background: #bee3f8; color: #2b6cb0; }
+.statusAI-box.error { background: #feb2b2; color: #c53030; }
+@media (max-width: 1200px) {
+  .main-flex { flex-direction: column; align-items: stretch; gap: 24px; }
+  .left-panel, .right-panel { min-width: unset; max-width: 100%; }
+  .video-container, video, canvas.overlay, .progress-bar { min-width: 320px; }
+}
+@media (max-width: 768px) {
+  .main-flex { flex-direction: column; gap: 16px; margin-top: 12px; }
+  .guide-box, .statusAI-box { padding: 16px 8px; font-size: 16px; }
+  .company-logo-guide { width: 40px; height: 40px; font-size: 18px; }
+  .company-text-guide h1 { font-size: 16px; }
+  .company-text-guide .subtitle { font-size: 12px; }
+  .video-container, video, canvas.overlay, .progress-bar { min-width: 200px; }
+}

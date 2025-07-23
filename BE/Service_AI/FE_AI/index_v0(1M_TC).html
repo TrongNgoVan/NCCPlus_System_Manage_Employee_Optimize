@@ -1,0 +1,516 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- favicon -->
+    <link rel="icon" href="favicon.ico" type="image/x-icon" />
+    <link rel="stylesheet" href="index.css" />
+    <title>CHECK-IN NCC-PLus</title>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"
+    ></script>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header gọn gàng -->
+      <div class="header">
+        <div class="company-info">
+          <img src="Logo.svg" alt="NCC Plus Logo" />
+          <div class="company-text">
+            <h1>HỆ THỐNG ĐIỂM DANH</h1>
+            <div class="subtitle">CÔNG TY CỔ PHẦN NCC PLUS</div>
+          </div>
+        </div>
+
+        <div class="status-info">
+          <div class="datetime-display">
+            <div class="datetime" id="datetime">--:--:--</div>
+            <div class="date" id="date">Loading...</div>
+          </div>
+          <div class="attendance-badge" id="attendanceBadge">
+            Đang xác định...
+          </div>
+        </div>
+      </div>
+
+      <!-- Main content -->
+      <div class="main-flex" id="mainFlex">
+        <div class="left-panel">
+          <div class="camera-box">
+            <div class="video-container">
+              <video id="camera" autoplay playsinline muted></video>
+              <canvas id="overlay" class="overlay"></canvas>
+              <div class="progress-bar" id="progressBar">
+                <div class="progress" id="progress"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="right-panel">
+          <div class="guide-box">
+            <div class="company-info-guide">
+              <div class="company-logo-guide">
+                <img
+                  src="Logo.svg"
+                  alt="NCC Plus Logo"
+                  style="width: 100%; height: 100%; object-fit: contain"
+                />
+              </div>
+              <div class="company-text-guide">
+                <h1>HỆ THỐNG ĐIỂM DANH</h1>
+                <div class="subtitle">CÔNG TY CỔ PHẦN NCC PLUS</div>
+                <div class="subtitle">
+                  Tầng 2 Tòa nhà CT3 The Pride, đường Tố Hữu, Hà Đông, Hà Nội<br />Hotline:
+                  024 6687 4606
+                </div>
+              </div>
+            </div>
+            <h3>🎯 Hướng dẫn</h3>
+            <p>
+              Đặt khuôn mặt vào khung hình camera. Khi đã sẵn sàng, hãy nhấn nút <b>Chụp ảnh & điểm danh</b> để gửi ảnh lên hệ thống.
+            </p>
+            <ul>
+              <li>Tiến lại gần camera nếu được yêu cầu.</li>
+              <li>Nhấn nút để chụp ảnh và điểm danh.</li>
+              <li>Chờ thông báo thành công hoặc thất bại.</li>
+            </ul>
+          </div>
+          <div style="text-align:center; margin: 16px 0;">
+            <button id="manualCaptureBtn" class="btn-primary" style="font-size: 1.2em; padding: 8px 30px;">📸 Chụp ảnh & điểm danh</button>
+          </div>
+          <div id="statusAI" class="statusAI-box warning" style="margin-top: 0px; padding: 4px;">
+            ⏳ Sẵn sàng chụp ảnh điểm danh
+          </div>
+          <div
+            id="confirmBox"
+            style="display: none; text-align: center; margin-top: 16px"
+          >
+            <span id="confirmMsg"></span><br />
+            <button
+              id="btnYes"
+              class="btn-primary"
+              style="margin: 8px 12px 0 0"
+            >
+              Yes
+            </button>
+            <button
+              id="btnNo"
+              class="btn-primary"
+              style="margin: 8px 0 0 0; background: #e53e3e"
+            >
+              No
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <canvas id="snapshot"></canvas>
+      <div id="successModal" class="modal-overlay" style="display: none">
+        <div class="modal-content">
+          <div id="modalMessage"></div>
+          <button
+            id="closeModalBtn"
+            class="btn-primary"
+            style="margin-top: 20px"
+          >
+            Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const video = document.getElementById("camera");
+      const canvas = document.getElementById("snapshot");
+      const overlay = document.getElementById("overlay");
+      const statusAIDiv = document.getElementById("statusAI");
+      const progressBar = document.getElementById("progressBar");
+      const progress = document.getElementById("progress");
+      const datetimeText = document.getElementById("datetime");
+      const dateText = document.getElementById("date");
+      const attendanceBadge = document.getElementById("attendanceBadge");
+      const mainFlex = document.getElementById("mainFlex");
+      const confirmBox = document.getElementById("confirmBox");
+      const confirmMsg = document.getElementById("confirmMsg");
+      const btnYes = document.getElementById("btnYes");
+      const btnNo = document.getElementById("btnNo");
+
+      let stableStart = null;
+      let lastBox = null;
+      let isCapturing = false;
+      let cooldown = false;
+      const COOLDOWN_TIME = 5000; // ms
+      const MIN_FACE_WIDTH = 100; // pixels
+      let captureTimeout = null;
+      let lastSnapshotBlob = null;
+      let lastRecognitionInfo = null;
+      let sendCheckinTimeout = null;
+      let hasSentCheckin = false;
+
+      function showStatusAI(text, cls) {
+        statusAIDiv.textContent = text;
+        statusAIDiv.className = "statusAI-box " + cls;
+      }
+
+      async function startCamera() {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: "user",
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+            audio: false,
+          });
+          video.srcObject = stream;
+          await new Promise((resolve) => (video.onloadedmetadata = resolve));
+          console.log("[INFO] Camera initialized successfully");
+        } catch (err) {
+          console.error("[ERROR] Camera error:", err);
+          showStatusAI(
+            "⚠️ Không thể truy cập camera. Vui lòng kiểm tra quyền truy cập.",
+            "error"
+          );
+          throw err;
+        }
+      }
+
+      // Chỉ load model 1 lần khi init, không detect liên tục
+      async function loadFaceModel() {
+        try {
+          showStatusAI("⏳ Đang tải model AI...", "warning");
+          await faceapi.nets.tinyFaceDetector.loadFromUri("./models");
+          console.log("[INFO] Model loaded");
+          showStatusAI("⏳ Sẵn sàng chụp ảnh điểm danh", "warning");
+        } catch (e) {
+          console.error("[ERROR] Không load được model:", e);
+          showStatusAI("❌ Không load được model AI!", "error");
+        }
+      }
+
+      // Khôi phục modal thông báo và giọng nói
+      function showSuccessModal(message) {
+        document.getElementById("modalMessage").innerHTML = message;
+        document.getElementById("successModal").style.display = "flex";
+        // Phát âm thanh chào (đọc đúng nội dung hiển thị, không có email)
+        let greetText = message.replace(/<br>.*/, "").replace(/^👋👋\s*/, "");
+        if ("speechSynthesis" in window) {
+          const utter = new SpeechSynthesisUtterance(greetText);
+          utter.lang = "vi-VN";
+          window.speechSynthesis.speak(utter);
+        }
+      }
+      document.getElementById("closeModalBtn").onclick = function () {
+        document.getElementById("successModal").style.display = "none";
+        // Reset trạng thái thông báo khi modal tắt
+        showStatusAI("⏳ Sẵn sàng chụp ảnh điểm danh", "warning");
+      };
+
+      // Hàm chụp ảnh và gửi nhận diện khi người dùng nhấn nút
+      async function manualCaptureAndRecognize() {
+        try {
+          showStatusAI("🎉 Đang chụp ảnh và nhận diện...", "success");
+          progressBar.style.display = "none";
+          progress.style.width = "0";
+          // Chụp ảnh
+          const context = canvas.getContext("2d");
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
+          // Thêm thông tin thời gian lên ảnh
+          const attendance = getAttendanceType ? getAttendanceType() : { type: "" };
+          context.font = "24px Arial";
+          context.fillStyle = "white";
+          context.strokeStyle = "black";
+          context.lineWidth = 3;
+          const timeText = `${attendance.type} - ${new Date().toLocaleString("vi-VN")}`;
+          context.strokeText(timeText, 20, 40);
+          context.fillText(timeText, 20, 40);
+          // Chuyển canvas thành Blob để gửi server
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+          lastSnapshotBlob = blob;
+          // Gửi đến server AI
+          const formData = new FormData();
+          formData.append("image", blob, "snapshot.jpg");
+          formData.append("type", attendance.type || "");
+          console.log("[INFO] Đã chụp ảnh, gửi lên API...");
+          const response = await fetch("http://127.0.0.1:5000/recognize-face", {
+            method: "POST",
+            body: formData,
+          });
+          const data = await response.json();
+          console.log("[INFO] Capture response:", data);
+          // Reset gửi checkin
+          hasSentCheckin = false;
+          if (sendCheckinTimeout) {
+            clearTimeout(sendCheckinTimeout);
+            sendCheckinTimeout = null;
+          }
+          // ... giữ nguyên logic xử lý kết quả nhận diện như cũ ...
+          if (
+            data.success &&
+            data.match &&
+            typeof data.match.cosine_similarity === "number"
+          ) {
+            const name = data.match.full_name;
+            const id = data.match.email;
+            const percent = (data.match.cosine_similarity * 100).toFixed(2);
+            const sim = data.match.cosine_similarity;
+            let greet = "";
+            let status = "pending";
+            if (attendance.type === "Checkin") {
+              status = sim >= 0.7 ? "approve" : sim < 0.6 ? "reject" : "pending";
+              greet = `Chào buổi sáng, ${name}`;
+            } else if (attendance.type === "Checkout") {
+              status = sim >= 0.7 ? "approve" : sim < 0.6 ? "reject" : "pending";
+              greet = `Tạm biệt, ${name}`;
+            } else {
+              greet = `Xin chào, ${name}`;
+            }
+            lastRecognitionInfo = {
+              email: id,
+              confident: sim,
+              type: attendance.type,
+              status: status,
+            };
+            async function sendCheckin() {
+              if (hasSentCheckin) return;
+              hasSentCheckin = true;
+              if (!lastSnapshotBlob || !lastRecognitionInfo) return;
+              let normalizedType = lastRecognitionInfo.type;
+              if (
+                normalizedType === "Checkin sáng" ||
+                normalizedType === "Checkin chiều"
+              ) {
+                normalizedType = "Checkin";
+              } else if (
+                normalizedType === "Checkout sáng" ||
+                normalizedType === "Checkout chiều"
+              ) {
+                normalizedType = "Checkout";
+              }
+              const email =
+                lastRecognitionInfo.email || (data && data.match && data.match.email) || "";
+              const checkinForm = new FormData();
+              checkinForm.append("img", lastSnapshotBlob, "snapshot.jpg");
+              checkinForm.append("confident", lastRecognitionInfo.confident);
+              checkinForm.append("type", normalizedType);
+              checkinForm.append("status", lastRecognitionInfo.status);
+              checkinForm.append("deviceId", "D04");
+              checkinForm.append("time", getLocalDateTimeString());
+              checkinForm.append("email", email);
+              try {
+                const resp = await fetch("http://localhost:8080/api/checkin/sync", {
+                  method: "POST",
+                  body: checkinForm,
+                });
+                const respData = await resp.text();
+                console.log("[INFO] Đã gửi checkin:", respData);
+              } catch (e) {
+                console.error("[ERROR] Gửi checkin thất bại:", e);
+              }
+            }
+            function scheduleSendCheckin(isYesNo = false) {
+              if (hasSentCheckin) return;
+              const timeout = isYesNo ? 5000 : 2500;
+              sendCheckinTimeout = setTimeout(() => {
+                if (!hasSentCheckin) {
+                  sendCheckin();
+                  document.getElementById("successModal").style.display = "none";
+                  // Reset trạng thái thông báo khi modal tắt
+                  showStatusAI("⏳ Sẵn sàng chụp ảnh điểm danh", "warning");
+                  const btnYes = document.getElementById("modalYes");
+                  const btnNo = document.getElementById("modalNo");
+                  if (btnYes) btnYes.disabled = true;
+                  if (btnNo) btnNo.disabled = true;
+                }
+              }, timeout);
+            }
+            document.getElementById("closeModalBtn").onclick = function () {
+              if (hasSentCheckin) return;
+              document.getElementById("successModal").style.display = "none";
+              sendCheckin();
+              // Reset trạng thái thông báo khi modal tắt
+              showStatusAI("⏳ Sẵn sàng chụp ảnh điểm danh", "warning");
+              if (sendCheckinTimeout) {
+                clearTimeout(sendCheckinTimeout);
+                sendCheckinTimeout = null;
+              }
+            };
+            if (sim >= 0.7) {
+              showSuccessModal(`👋👋 ${greet}<br>Độ tương đồng: ${percent}%`);
+              showStatusAI("", "success");
+              confirmBox.style.display = "none";
+              scheduleSendCheckin(false);
+            } else if (sim >= 0.6) {
+              showSuccessModal(
+                `🤔 Có vẻ chưa chắc chắn (độ tương đồng: ${percent}%).<br>Bạn có phải là ${name}?<br><button id='modalYes' class='btn-primary' style='margin:8px 12px 0 0;'>Yes</button><button id='modalNo' class='btn-primary' style='margin:8px 0 0 0;background:#e53e3e;'>No</button>`
+              );
+              showStatusAI("", "warning");
+              confirmBox.style.display = "none";
+              scheduleSendCheckin(true);
+              setTimeout(() => {
+                const btnYes = document.getElementById("modalYes");
+                const btnNo = document.getElementById("modalNo");
+                if (btnYes)
+                  btnYes.onclick = function () {
+                    if (hasSentCheckin) return;
+                    showSuccessModal(`👋👋 ${greet}<br>Độ tương đồng: ${percent}%`);
+                    showStatusAI("", "success");
+                    document.getElementById("successModal").style.display = "flex";
+                    lastRecognitionInfo.status = "approve";
+                    sendCheckin();
+                    if (sendCheckinTimeout) {
+                      clearTimeout(sendCheckinTimeout);
+                      sendCheckinTimeout = null;
+                    }
+                    btnYes.disabled = true;
+                    if (btnNo) btnNo.disabled = true;
+                    setTimeout(() => {
+                      document.getElementById("successModal").style.display = "none";
+                      // Reset trạng thái thông báo khi modal tắt
+                      showStatusAI("⏳ Sẵn sàng chụp ảnh điểm danh", "warning");
+                    }, 500);
+                  };
+                if (btnNo)
+                  btnNo.onclick = function () {
+                    if (hasSentCheckin) return;
+                    showSuccessModal("❌ Tương đồng quá thấp, vui lòng thử lại!");
+                    showStatusAI("", "error");
+                    document.getElementById("successModal").style.display = "flex";
+                    lastRecognitionInfo.status = "reject";
+                    sendCheckin();
+                    if (sendCheckinTimeout) {
+                      clearTimeout(sendCheckinTimeout);
+                      sendCheckinTimeout = null;
+                    }
+                    btnNo.disabled = true;
+                    if (btnYes) btnYes.disabled = true;
+                    setTimeout(() => {
+                      document.getElementById("successModal").style.display = "none";
+                      // Reset trạng thái thông báo khi modal tắt
+                      showStatusAI("⏳ Sẵn sàng chụp ảnh điểm danh", "warning");
+                    }, 500);
+                  };
+              }, 100);
+            } else {
+              showSuccessModal("❌ Tương đồng quá thấp, vui lòng thử lại!");
+              showStatusAI("", "error");
+              confirmBox.style.display = "none";
+              scheduleSendCheckin();
+            }
+          } else {
+            showSuccessModal("❌ Không nhận diện được hoặc độ tương đồng thấp.");
+            showStatusAI("", "error");
+            confirmBox.style.display = "none";
+            lastRecognitionInfo = null;
+            lastSnapshotBlob = null;
+          }
+        } catch (error) {
+          console.error("[ERROR] Capture error:", error);
+          showSuccessModal("❌ Có lỗi xảy ra khi gửi nhận diện.");
+          showStatusAI("", "error");
+          confirmBox.style.display = "none";
+          lastRecognitionInfo = null;
+          lastSnapshotBlob = null;
+        }
+      }
+
+      function getAttendanceType() {
+        // Chỉ còn 2 khung giờ: 8h00-9h15 là checkin (chào buổi sáng), 17h00-19h45 là checkout (tạm biệt)
+        const current = new Date();
+        const nowNum = current.getHours() * 100 + current.getMinutes();
+        if (nowNum >= 700 && nowNum <= 1015) {
+          return {
+            type: "Checkin",
+            status: "active",
+            color: "linear-gradient(135deg, #38a169, #48bb78)",
+            greet: "Chào buổi sáng"
+          };
+        }
+        if (nowNum >= 1100 && nowNum <= 2045) {
+          return {
+            type: "Checkout",
+            status: "active",
+            color: "linear-gradient(135deg, #d69e2e, #ecc94b)",
+            greet: "Tạm biệt"
+          };
+        }
+        return {
+          type: "Ngoài khung giờ",
+          status: "inactive",
+          color: "linear-gradient(135deg, #e53e3e, #fc8181)",
+          greet: ""
+        };
+      }
+
+      function updateTimeAndAttendance() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString("vi-VN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+        const dateStr = now.toLocaleDateString("vi-VN", {
+          weekday: "long",
+          day: "numeric",
+          month: "numeric",
+          year: "numeric",
+        });
+
+        datetimeText.textContent = timeStr;
+        dateText.textContent = dateStr;
+
+        const attendance = getAttendanceType();
+        attendanceBadge.textContent = attendance.type;
+        attendanceBadge.style.background = attendance.color;
+
+        // Ẩn/hiện main-flex dựa vào khung giờ
+        if (attendance.status === "inactive") {
+          mainFlex.style.display = "none";
+        } else {
+          mainFlex.style.display = "flex";
+        }
+      }
+
+      function getLocalDateTimeString() {
+        const now = new Date();
+        const pad = (n) => n.toString().padStart(2, '0');
+        const year = now.getFullYear();
+        const month = pad(now.getMonth() + 1);
+        const day = pad(now.getDate());
+        const hour = pad(now.getHours());
+        const min = pad(now.getMinutes());
+        const sec = pad(now.getSeconds());
+        const ms = now.getMilliseconds().toString().padStart(3, '0');
+        return `${year}-${month}-${day}T${hour}:${min}:${sec}.${ms}`;
+      }
+
+      function init() {
+        startCamera()
+          .then(() => loadFaceModel())
+          .catch((err) => {
+            showStatusAI("❌ Không thể khởi tạo camera!", "error");
+          });
+        updateTimeAndAttendance();
+        setInterval(updateTimeAndAttendance, 1000);
+        // Gán sự kiện cho nút thủ công
+        document.getElementById("manualCaptureBtn").onclick = manualCaptureAndRecognize;
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+
+      window.addEventListener("error", (e) => {
+        console.error("[Global error]", e.error);
+        showStatusAI("❌ Có lỗi hệ thống. Vui lòng tải lại trang.", "error");
+      });
+    </script>
+  </body>
+</html>
