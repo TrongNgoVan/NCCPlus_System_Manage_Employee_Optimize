@@ -14,3 +14,7 @@
 ![alt text](image-4.png)
 
 
+## Optimize luồng đồng bộ dữ liệu nhân viên xuống Service AI, Checkin
+
+
+![alt text](image-5.png)
