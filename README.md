@@ -9,5 +9,8 @@
 ## Kiến trúc chi tiết của Server Proxy
 ![alt text](image-3.png)
 
-## Optimize ( tận dụng khả năng xử lý của máy khách)
+## Optimize luồng nhận diện, gửi ảnh checkin( tận dụng khả năng xử lý của máy khách)
+
+![alt text](image-4.png)
+
 
